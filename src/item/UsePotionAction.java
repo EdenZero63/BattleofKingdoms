@@ -3,6 +3,7 @@ package item;
 import action.Action;
 import character.GameCharacter;
 import exception.GameException;
+import exception.InventoryException;
 import game.Game;
 
 //owner: Role 6 (trading and inventory)
@@ -19,7 +20,16 @@ public class UsePotionAction implements Action{
 
     @Override
     public String execute(Game game, GameCharacter actor) throws GameException{
-        throw new UnsupportedOperationException("TODO (Role 6): item must be in actor's inventory, item.use(actor), then remove it");
+        Inventory inventory = actor.getInventory();
+
+        if (!inventory.getItems().contains(item)){
+            throw new InventoryException("Item not found in Inventory"); 
+        }
+
+        item.use(actor);
+        inventory.remove(item);
+
+        return actor.getName() + " used " + item.getName() + "!"; 
     }
 
     @Override
