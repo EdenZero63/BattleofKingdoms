@@ -86,10 +86,14 @@ so they're Roles 7 and 8. Each person is matched to what they built in the Wareh
 | 8 | (integration) | Console UI | `ui` | `ConsoleUI`, `BoardRenderer`, `InputHelper` | [Valance Fernando](https://github.com/PowerisTsutsun) | Console UI |
 
 **UI scope (Role 8, spec section 9):**
-- `BoardRenderer`: the 8x8 grid with row and column numbers 0–7. `W A M` for Player 1, `w a m` for Player 2, `X` for obstacles, `.` for empty squares. Eliminated characters disappear from the map.
-- Status panel: the turn number, the current player, and each character's HP, inventory, and Shield/Defend/cooldown/heals left.
-- `ConsoleUI` menus: pick a character → move (optional) → pick an action (Attack, Special, Potion, Transfer, Defend, Pass). There's also an Exit option.
-- `InputHelper`: text typed where a number is expected never crashes the game. It asks again.
+- `BoardRenderer`: the 8x8 grid. `W A M` for Player 1, `w a m` for Player 2, `X` for obstacles, `.` for empty squares. Eliminated characters disappear from the map.
+  - Squares use chess-style names: column letter A–H + row number 1–8, so the spec's (row,col) = (2,3) is **D3**. Only the display changes; the code still uses `Position(row, col)` from 0. The conversion lives in `BoardRenderer.where()` and `InputHelper.parsePosition()`.
+  - Labels sit on the current player's side: Player 1 (blue) top + right, Player 2 (red) left + bottom.
+- Status panel, beside the board: the turn number, the current player, and each character's square, HP, items, and Shield/Defend/cooldown/heals left.
+- `ConsoleUI` menus: pick a character → move (the board marks reachable squares with `*`, type a square like `B3` or press Enter to stay) → pick an action (Attack, Special, Potion, Transfer, Defend, Pass). There's also an Exit option.
+- The screen clears between steps, and a "Last turn:" line at the top says what the other player just did.
+- Colors (`ui/Colors`) and screen clearing are optional. The game asks at the start, because some consoles print the codes as junk.
+- `InputHelper`: bad input (text where a number is expected, a square off the board) never crashes the game. It asks again.
 - Catches every `GameException`, prints its message, and lets the player retry without using up the turn.
 - Prints feedback after every action: damage dealt, eliminations, the winner.
 
