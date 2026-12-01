@@ -33,29 +33,85 @@ public class Game{
     }
 
     public Player getOpponent(Player p){
-        throw new UnsupportedOperationException("TODO (Role 7): the other player");
+        return (p == player1) ? player2 : player1;
     }
 
     //checks the path then moves, nothing changes if the move is not allowed
     public void moveCharacter(GameCharacter c, Position to) throws InvalidMoveException{
-        throw new UnsupportedOperationException("TODO (Role 7): must be current player's and alive, validator.checkMove, battlefield.moveCharacter");
+        if(c == null){
+            throw new InvalidMoveException("No character selected.");
+        }
+        if(c.isEliminated()){
+            throw new InvalidMoveException(c.getName() + " is eliminated and cannot move.");
+        }
+        if(c.getOwner() != currentPlayer){
+            throw new InvalidMoveException("Only " + currentPlayer.getName() + " can move " + c.getName() + ".");
+        }
+        validator.checkMove(battlefield, c.getPosition(), to, c.getMoveRange());
+        battlefield.moveCharacter(c, to);
     }
 
     //runs one action for the selected character and returns what happened for the ui
     //if it throws, the turn is not used up and the player picks again
     public String performAction(GameCharacter actor, Action action) throws GameException{
-        throw new UnsupportedOperationException("TODO (Role 7): action.execute, then removeEliminated, add its messages");
+        if(actor == null){
+            throw new GameException("No character selected.");
+        }
+        if(actor.isEliminated()){
+            throw new GameException(actor.getName() + " is eliminated and cannot act.");
+        }
+        if(actor.getOwner() != currentPlayer){
+            throw new GameException("Only " + currentPlayer.getName() + " can command " + actor.getName() + ".");
+        }
+        String result = action.execute(this, actor);
+        String eliminatedMsg = removeEliminated();
+        if(!eliminatedMsg.isEmpty()){
+            result = result + "\n" + eliminatedMsg;
+        }
+        return result;
     }
 
     //takes eliminated characters off the map, returns one message per elimination ("" if none)
     public String removeEliminated(){
-        throw new UnsupportedOperationException("TODO (Role 7): for each eliminated character still on the map, battlefield.removeCharacter");
+        StringBuilder sb = new StringBuilder();
+        Player[] players = {player1, player2};
+        for(Player p : players){
+            for(GameCharacter c : p.getCharacters()){
+                if(c.isEliminated() && c.getPosition() != null && battlefield.getCharacterAt(c.getPosition()) == c){
+                    battlefield.removeCharacter(c);
+                    if(sb.length() > 0){
+                        sb.append("\n");
+                    }
+                    sb.append(p.getName()).append("'s ").append(c.getName()).append(" has been eliminated!");
+                }
+            }
+        }
+        return sb.toString();
     }
 
     //end of turn: endTurn() on the current player's characters, check victory,
     //then switch players, turnNumber++, and startTurn() on the new player's characters
     public void endTurn(){
-        throw new UnsupportedOperationException("TODO (Role 7): cooldowns, victory check, switch players");
+        //1. update cooldowns on current player's surviving characters
+        for(GameCharacter c : currentPlayer.getAliveCharacters()){
+            c.endTurn();
+        }
+
+        //2. check if opponent has no survivors left
+        Player opponent = getOpponent(currentPlayer);
+        if(!opponent.hasSurvivors()){
+            winner = currentPlayer;
+            return;
+        }
+
+        //3. switch active player and advance turn counter
+        currentPlayer = opponent;
+        turnNumber++;
+
+        //4. start new player's turn (expires Shield/Defend)
+        for(GameCharacter c : currentPlayer.getAliveCharacters()){
+            c.startTurn();
+        }
     }
 
     public boolean isGameOver(){

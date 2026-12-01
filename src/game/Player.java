@@ -21,17 +21,25 @@ public class Player{
 
     //used by Setup
     public void addCharacter(GameCharacter c){
-        throw new UnsupportedOperationException("TODO (Role 7): add c to characters");
+        if(c != null){
+            characters.add(c);
+        }
     }
 
     //characters still on the map
     public ArrayList<GameCharacter> getAliveCharacters(){
-        throw new UnsupportedOperationException("TODO (Role 7): new list with every character that is not eliminated");
+        ArrayList<GameCharacter> alive = new ArrayList<GameCharacter>();
+        for(GameCharacter c : characters){
+            if(!c.isEliminated()){
+                alive.add(c);
+            }
+        }
+        return alive;
     }
 
     //false once all 3 are eliminated
     public boolean hasSurvivors(){
-        throw new UnsupportedOperationException("TODO (Role 7): at least one character not eliminated");
+        return !getAliveCharacters().isEmpty();
     }
 
     //getters
