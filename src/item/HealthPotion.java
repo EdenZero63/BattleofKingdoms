@@ -12,7 +12,11 @@ public class HealthPotion implements Item{
 
     @Override
     public void use(GameCharacter user) throws InventoryException{
-        throw new UnsupportedOperationException("TODO (Role 6): throw if user.isAtFullHealth(), else user.heal(HEAL_AMOUNT)");
+        if (user.isAtFullHealth()){
+            throw new InventoryException("Already at full health");
+        }
+
+        user.heal(HEAL_AMOUNT);
     }
 
     @Override

@@ -18,25 +18,39 @@ public class Inventory{
 
     //throws when the bag is full
     public void add(Item item) throws InventoryException{
-        throw new UnsupportedOperationException("TODO (Role 6): throw if isFull(), else items.add(item)");
+        if (isFull()){
+            throw new InventoryException("Inventory is full");
+        }
+
+        items.add(item);
     }
 
     //throws when the item isn't in here
     public void remove(Item item) throws InventoryException{
-        throw new UnsupportedOperationException("TODO (Role 6): throw if missing, else items.remove(item)");
+       if (!items.remove(item)){
+        throw new InventoryException("Item not found in inventory");
+       }
     }
 
     public boolean isFull(){
-        throw new UnsupportedOperationException("TODO (Role 6): items.size() >= CAPACITY");
+        return items.size() >= CAPACITY;
     }
 
     public boolean isEmpty(){
-        throw new UnsupportedOperationException("TODO (Role 6): items.size() == 0");
+        return items.size() == 0;
     }
 
     //first item with this name, null if there isn't one
     public Item findByName(String name){
-        throw new UnsupportedOperationException("TODO (Role 6): loop items, compare getName()");
+        for (int i = 0; i < items.size(); i++){
+            Item item = items.get(i);
+
+            if (item.getName().equals(name)){
+                return item;
+            }
+        }
+        
+        return null;
     }
 
     //getters
