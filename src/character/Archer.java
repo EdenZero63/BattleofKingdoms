@@ -26,7 +26,7 @@ public class Archer extends GameCharacter{
     //35 damage to an enemy in a straight clear line, up to 3 squares, then starts the cooldown
     @Override
     public String useSpecial(Game game, GameCharacter target) throws GameException{
-        if (canUseSpecial) {
+        if (this.canUseSpecial()) {
             throw new UnsupportedOperationException("TODO (Role 3): check ready, enemy, in line, in range, isLineClear, then damage and cooldown");
         }
         else {
@@ -36,13 +36,14 @@ public class Archer extends GameCharacter{
 
     @Override
     public boolean canUseSpecial(){
-        throw new UnsupportedOperationException("TODO (Role 3): cooldown == 0");
+        return (cooldown <= 0);
     }
 
     //counts the cooldown down when the owner's turn ends
     @Override
     public void endTurn(){
-        throw new UnsupportedOperationException("TODO (Role 3): lower cooldown by 1, never below 0 (see Design.md rule table)");
+        cooldown--;
+        if (cooldown < 0) { cooldown = 0; }
     }
 
     @Override
