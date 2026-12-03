@@ -26,7 +26,12 @@ public class Archer extends GameCharacter{
     //35 damage to an enemy in a straight clear line, up to 3 squares, then starts the cooldown
     @Override
     public String useSpecial(Game game, GameCharacter target) throws GameException{
-        throw new UnsupportedOperationException("TODO (Role 3): check ready, enemy, in line, in range, isLineClear, then damage and cooldown");
+        if (canUseSpecial) {
+            throw new UnsupportedOperationException("TODO (Role 3): check ready, enemy, in line, in range, isLineClear, then damage and cooldown");
+        }
+        else {
+            return "Special Unavailable";
+        }
     }
 
     @Override
