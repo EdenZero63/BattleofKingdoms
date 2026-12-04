@@ -60,7 +60,6 @@ public class Battlefield{
     //true when nothing stands between from and to (same row or col only)
     //used by archer attacks and power shot
     public boolean isLineClear(Position from, Position to){
-        if (!from.isInLineWith(to)) { return false; }    //if not in line, there is no line to be clear
         throw new UnsupportedOperationException("TODO (Role 1): walk the squares in between, any obstacle or character blocks it");
     }
 }
