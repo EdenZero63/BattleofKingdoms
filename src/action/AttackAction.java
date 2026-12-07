@@ -10,6 +10,14 @@ import game.Game;
 // Handles a character attacking an enemy in a straight line.
 public class AttackAction implements Action {
 
+    // Fields
+    private GameCharacter target; // the enemy picked in the menu
+
+    // Constructor
+    public AttackAction(GameCharacter target) {
+        this.target = target;
+    }
+
     @Override
     public String execute(Game game, GameCharacter actor)
             throws GameException {
@@ -27,11 +35,6 @@ public class AttackAction implements Action {
                 "The attacker has been eliminated."
             );
         }
-
-        GameCharacter target = game.getBattlefield()
-                                   .getCharacterAt(
-                                       actor.getPosition()
-                                   );
 
         // The target must exist.
         if (target == null) {
@@ -104,12 +107,14 @@ public class AttackAction implements Action {
             );
         }
 
-        // Apply damage.
+        // Apply damage. Defend or Shield can lower it, so report the HP actually lost.
+        int before = target.getHp();
         target.takeDamage(actor.getAttack());
+        int dealt = before - target.getHp();
 
         return actor.getName() + " attacked "
                 + target.getName() + " for "
-                + actor.getAttack() + " damage.";
+                + dealt + " damage.";
     }
 
     @Override
