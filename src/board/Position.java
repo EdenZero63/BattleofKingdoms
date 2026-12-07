@@ -16,16 +16,37 @@ public class Position{
 
     //steps between two squares, no diagonals (|dr| + |dc|)
     public int distanceTo(Position other){
-        throw new UnsupportedOperationException("TODO (Role 1): return |row diff| + |col diff|");
+        return Math.abs(row - other.row) + Math.abs(col - other.col);
     }
 
     //true when both squares are on the same row or the same column
     public boolean isInLineWith(Position other){
-        throw new UnsupportedOperationException("TODO (Role 1): same row or same column");
+        return row == other.row || col == other.col;
     }
 
-    //TODO (Role 1): override equals and hashCode so Position works as a HashMap key in BFS
-    //TODO (Role 1): override toString, e.g. "(2,3)"
+    //two positions are equal when row and col match, so BFS can use them as HashMap keys
+    @Override
+    public boolean equals(Object o){
+        if(this == o){
+            return true;
+        }
+        if(!(o instanceof Position)){
+            return false;
+        }
+        Position other = (Position) o;
+        return row == other.row && col == other.col;
+    }
+
+    //equal positions need the same hash, or the HashMap can't find them
+    @Override
+    public int hashCode(){
+        return row * 31 + col;
+    }
+
+    @Override
+    public String toString(){
+        return "(" + row + "," + col + ")";
+    }
 
     //getters
     public int getRow(){
