@@ -115,16 +115,17 @@ public class ConsoleUI{
         String name = Colors.team(c.getOwner(), BoardRenderer.letterFor(c) + " " + c.getType());
         showScreen(c);
         System.out.println();
-        System.out.println(name + " is at " + BoardRenderer.where(c.getPosition()) + " and can move up to "
+        Player me = c.getOwner();
+        System.out.println(name + " is at " + BoardRenderer.where(c.getPosition(), me) + " and can move up to "
             + c.getMoveRange() + " squares. " + Colors.paint("*", Colors.GREEN) + " = squares it can reach.");
         while(true){
-            Position to = input.readPositionOrSkip("Move to (like B3), or press Enter to stay: ");
+            Position to = input.readPositionOrSkip("Move to (like B3), or press Enter to stay: ", me);
             if(to == null){
                 return;
             }
             try{
                 game.moveCharacter(c, to);
-                notice = name + " moved to " + BoardRenderer.where(to) + ".";
+                notice = name + " moved to " + BoardRenderer.where(to, me) + ".";
                 return;
             }catch(InvalidMoveException e){
                 System.out.println(Colors.paint("Can't move there: " + e.getMessage(), Colors.RED));
@@ -268,6 +269,6 @@ public class ConsoleUI{
     //e.g. "W Warrior at A1, HP 100/100"
     private String describe(GameCharacter c){
         return Colors.team(c.getOwner(), BoardRenderer.letterFor(c) + " " + c.getType()) + " at "
-            + BoardRenderer.where(c.getPosition()) + ", HP " + Colors.hp(c, c.getHp() + "/" + c.getMaxHp());
+            + BoardRenderer.where(c.getPosition(), game.getCurrentPlayer()) + ", HP " + Colors.hp(c, c.getHp() + "/" + c.getMaxHp());
     }
 }

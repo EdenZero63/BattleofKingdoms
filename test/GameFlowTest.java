@@ -12,6 +12,7 @@ import game.Setup;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.util.Scanner;
+import ui.BoardRenderer;
 import ui.ConsoleUI;
 import ui.InputHelper;
 
@@ -25,6 +26,7 @@ public class GameFlowTest{
         consoleBadInput();
         consoleRetryDoesNotUseTurn();
         consoleVictory();
+        rowNumbersPerPlayer();
     }
 
     private static void turns(){
@@ -115,6 +117,34 @@ public class GameFlowTest{
         Check.isTrue("elimination is announced", out.contains("Player 2's Mage has been eliminated!"));
         Check.isTrue("winner is announced", out.contains("Player 1 wins!"));
         Check.isTrue("game ended on its own (no input left over, no 'No more input')", !out.contains("No more input"));
+    }
+
+    //the board never moves, but each player counts rows from their own side: blue from the top, red from the bottom
+    private static void rowNumbersPerPlayer(){
+        Game game = Setup.createDefault();
+        Player blue = game.getPlayer1();
+        Player red = game.getPlayer2();
+        Position redWarrior = new Position(7, 5);
+        Check.isTrue("blue sees the red warrior at F8", BoardRenderer.where(redWarrior, blue).equals("F8"));
+        Check.isTrue("red sees its own warrior at F1", BoardRenderer.where(redWarrior, red).equals("F1"));
+        Check.isTrue("obstacle (2,3) is D3 for blue and D6 for red",
+            BoardRenderer.where(new Position(2, 3), blue).equals("D3") && BoardRenderer.where(new Position(2, 3), red).equals("D6"));
+        boolean roundTrip = true;
+        for(int row = 0; row < Battlefield.SIZE; row++){
+            roundTrip = roundTrip && BoardRenderer.rowIndex(BoardRenderer.rowNumber(row, blue), blue) == row
+                && BoardRenderer.rowIndex(BoardRenderer.rowNumber(row, red), red) == row;
+        }
+        Check.isTrue("typing a square back gives the same row for both players", roundTrip);
+
+        //blue passes, red moves its warrior to F3 in red's numbering = 2 rows up from the bottom = row 5
+        String typed = "n\n1\n\n6\n"   //blue: warrior, stay, pass
+            + "1\nF3\n6\n"              //red: warrior, move to F3, pass
+            + "0\ny\n";
+        Warrior w2 = (Warrior) game.getBattlefield().getCharacterAt(redWarrior);
+        String out = playConsole(game, typed);
+        Check.isTrue("red is told its warrior is at F1", out.contains("w Warrior is at F1"));
+        Check.isTrue("red typing F3 moves 2 rows up from red's side, to (5,5)", w2.getPosition().equals(new Position(5, 5)));
+        Check.isTrue("and the message uses red's numbering", out.contains("w Warrior moved to F3."));
     }
 
     //runs the real console ui with typed input and returns everything it printed
