@@ -83,6 +83,12 @@ public class Colors{
         return count;
     }
 
+    //picked automatically at startup: on in a real terminal, off when the output goes to a file or pipe
+    //(System.console() is null then, and the codes would show up as junk) or when NO_COLOR is set
+    public static boolean terminalSupportsColor(){
+        return System.console() != null && System.getenv("NO_COLOR") == null;
+    }
+
     //getters
     public static boolean isOn(){
         return on;

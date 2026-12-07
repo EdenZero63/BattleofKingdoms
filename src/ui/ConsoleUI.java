@@ -30,8 +30,10 @@ public class ConsoleUI{
     private String notice = ""; //one message under the board (error or "moved to B3"), cleared once shown
 
     //constructors, the second one lets tests feed in fake typing
+    //the real keyboard one also picks colors + screen clearing automatically (see Colors.terminalSupportsColor)
     public ConsoleUI(Game game){
         this(game, new InputHelper());
+        Colors.setOn(Colors.terminalSupportsColor());
     }
 
     public ConsoleUI(Game game, InputHelper input){
@@ -45,8 +47,6 @@ public class ConsoleUI{
         try{
             System.out.println("=== Battle for the Kingdom ===");
             System.out.println("Knock out all 3 of the other player's characters to win.");
-            //off unless they say yes, some consoles show the color codes as junk
-            Colors.setOn(input.readYesNo("Turn on colors and screen clearing? (y/n) "));
             while(!game.isGameOver()){
                 showScreen(null);
                 GameCharacter c = pickCharacter();

@@ -69,23 +69,23 @@ public class GameFlowTest{
 
     //text where a number goes, numbers out of range, bad squares: the game asks again and never crashes
     private static void consoleBadInput(){
-        String typed = "maybe\nn\n"       //colors: bad answer, then no
-            + "abc\n9\n-1\n1\n"           //pick a character: text, too big, negative, then the warrior
+        String typed = "abc\n9\n-1\n1\n"  //pick a character: text, too big, negative, then the warrior
             + "Z9\nA0\n\n"                //move: two bad squares, then stay
             + "7\nhello\n6\n"             //action: out of range, text, then pass
-            + "0\nn\n0\ny\n";             //exit, change mind, exit for real
+            + "0\nmaybe\nn\n0\ny\n";      //exit, bad y/n answer, change mind, exit for real
         String out = playConsole(Setup.createDefault(), typed);
+        Check.isTrue("no color question at the start any more", !out.contains("Turn on colors"));
         Check.isTrue("text for a number asks again", out.contains("That's not a number"));
         Check.isTrue("a number out of range asks again", out.contains("Pick a number from"));
         Check.isTrue("the turn still finished (player 2's turn came up)", out.contains("Player 2, pick a character"));
+        Check.isTrue("a bad y/n answer asks again", out.contains("Type y or n."));
         Check.isTrue("exit works and says nobody wins", out.contains("Game stopped. Nobody wins."));
         Check.isTrue("no crash", !out.contains("Exception"));
     }
 
     //a refused action prints why and shows the menu again, the same player keeps the turn
     private static void consoleRetryDoesNotUseTurn(){
-        String typed = "n\n"
-            + "1\n\n"           //warrior, stay at A1
+        String typed = "1\n\n"  //warrior, stay at A1
             + "1\n1\n"          //attack the first enemy: far away, refused
             + "3\n1\n"          //use potion at full hp: refused
             + "5\n"             //defend: works, turn ends
@@ -114,7 +114,7 @@ public class GameFlowTest{
         Check.place(field, a, 0, 0);
         Check.place(field, last, 0, 3);
         last.takeDamage(45); //15 left
-        String typed = "n\n1\n\n1\n1\n"; //archer, stay, attack the mage
+        String typed = "1\n\n1\n1\n"; //archer, stay, attack the mage
         String out = playConsole(new Game(field, p1, p2), typed);
         Check.isTrue("elimination is announced", out.contains("Player 2's Mage has been eliminated!"));
         Check.isTrue("winner is announced", out.contains("Player 1 wins!"));
@@ -139,7 +139,7 @@ public class GameFlowTest{
         Check.isTrue("typing a square back gives the same row for both players", roundTrip);
 
         //blue passes, red moves its warrior to F3 in red's numbering = 2 rows up from the bottom = row 5
-        String typed = "n\n1\n\n6\n"   //blue: warrior, stay, pass
+        String typed = "1\n\n6\n"      //blue: warrior, stay, pass
             + "1\nF3\n6\n"              //red: warrior, move to F3, pass
             + "0\ny\n";
         Warrior w2 = (Warrior) game.getBattlefield().getCharacterAt(redWarrior);
