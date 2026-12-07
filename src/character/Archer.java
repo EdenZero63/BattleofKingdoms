@@ -1,6 +1,8 @@
 package character;
 
+import exception.AbilityUnavailableException;
 import exception.GameException;
+import exception.InvalidTargetException;
 import game.Game;
 import game.Player;
 
@@ -15,7 +17,7 @@ public class Archer extends GameCharacter{
     public static final int ATTACK_RANGE = 3;
     public static final int POWER_SHOT_DAMAGE = 35;
     public static final int POWER_SHOT_RANGE = 3;
-    public static final int COOLDOWN_TURNS = 3;    // Counts down to 2 at the end of the turn it is used, then to 1 and 0 at the end of the next two turns, then becomes available.
+    public static final int COOLDOWN_TURNS = 2; //can't be used on the archer's next 2 turns
     private int cooldown; //turns left before power shot is back, 0 = ready
 
     //constructor
@@ -26,19 +28,38 @@ public class Archer extends GameCharacter{
     //35 damage to an enemy in a straight clear line, up to 3 squares, then starts the cooldown
     @Override
     public String useSpecial(Game game, GameCharacter target) throws GameException{
-        if (!this.canUseSpecial()) { return "Special Unavailable"; }
-        if (!this.canAttack()) { return "Unable To Attack Target"; }
-        throw new UnsupportedOperationException("TODO (Role 3): check damage and cooldown");
-        target.takeDamage(Power_Shot_Damage);
-        this.cooldown = COOLDOWN_TURNS;        // turn will then end and cooldown will count down to 2. Archer must wait 2 more turns before being able to use it again.
-    }
-
-    //Check enemy, in line, isLineClear, and in range.
-    public boolean canAttack(Game game, GameCharacter target) {
-        if (this.owner == target.getOwner()) { return false; }    //if not enemy, false
-        if (!game.getBattlefield.isLineClear(this.position, target.getPosition())) { return false; }    //if not in clear line, false
-        if (this.position.distanceTo(target.getPosition()) > POWER_SHOT_RANGE) { return false; }   //if not in range, false
-        return true;
+        //still on cooldown
+        if(!canUseSpecial()){
+            throw new AbilityUnavailableException("Power Shot is on cooldown for " + cooldown + " more turn(s).");
+        }
+        //no target picked
+        if(target == null){
+            throw new InvalidTargetException("Pick an enemy to shoot.");
+        }
+        //can only shoot enemies
+        if(target.getOwner() == getOwner()){
+            throw new InvalidTargetException("Power Shot only works on enemies.");
+        }
+        if(target.isEliminated()){
+            throw new InvalidTargetException(target.getName() + " is already eliminated.");
+        }
+        //same row or column only
+        if(!getPosition().isInLineWith(target.getPosition())){
+            throw new InvalidTargetException(target.getName() + " isn't in a straight line (same row or column).");
+        }
+        if(getPosition().distanceTo(target.getPosition()) > POWER_SHOT_RANGE){
+            throw new InvalidTargetException(target.getName() + " is too far away, Power Shot reaches " + POWER_SHOT_RANGE + " squares.");
+        }
+        //first obstacle or character in the line blocks the shot
+        if(!game.getBattlefield().isLineClear(getPosition(), target.getPosition())){
+            throw new InvalidTargetException("Something is blocking the shot to " + target.getName() + ".");
+        }
+        int before = target.getHp();
+        target.takeDamage(POWER_SHOT_DAMAGE);
+        //+1 because Game.endTurn() ticks it once on this same turn
+        cooldown = COOLDOWN_TURNS + 1;
+        int dealt = before - target.getHp();
+        return getName() + " used Power Shot on " + target.getName() + " for " + dealt + " damage.";
     }
 
     @Override
