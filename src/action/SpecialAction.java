@@ -2,27 +2,53 @@ package action;
 
 import character.GameCharacter;
 import exception.GameException;
+import exception.AbilityUnavailableException;
+import exception.InvalidTargetException;
 import game.Game;
 
-//owner: Role 5 (attacking and defending)
-//uses the character's special, each type does its own thing (polymorphism)
-public class SpecialAction implements Action{
+// owner: Role 5 (attacking and defending)
+// Uses the character's special ability through polymorphism.
+public class SpecialAction implements Action {
 
-    //fields
-    private GameCharacter target; //null for the warrior's shield
+    // Fields
+    private GameCharacter target; // null for the Warrior's shield
 
-    //constructor
-    public SpecialAction(GameCharacter target){
+    // Constructor
+    public SpecialAction(GameCharacter target) {
         this.target = target;
     }
 
     @Override
-    public String execute(Game game, GameCharacter actor) throws GameException{
-        throw new UnsupportedOperationException("TODO (Role 5): throw AbilityUnavailableException if !actor.canUseSpecial(), else return actor.useSpecial(game, target)");
+    public String execute(Game game, GameCharacter actor)
+            throws GameException {
+
+        // Check that the game and actor exist.
+        if (game == null || actor == null) {
+            throw new InvalidTargetException(
+                "Invalid game or character."
+            );
+        }
+
+        // Check that the actor is alive.
+        if (actor.isEliminated()) {
+            throw new InvalidTargetException(
+                "An eliminated character cannot use a special ability."
+            );
+        }
+
+        // Check whether the character can use its special ability.
+        if (!actor.canUseSpecial()) {
+            throw new AbilityUnavailableException(
+                "Special ability is currently unavailable."
+            );
+        }
+
+        // Execute the character's specific special ability.
+        return actor.useSpecial(game, target);
     }
 
     @Override
-    public String getName(){
+    public String getName() {
         return "Special Ability";
     }
 }
