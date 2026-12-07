@@ -1,5 +1,6 @@
 package ui;
 
+import action.AttackAction;
 import board.Battlefield;
 import board.MovementValidator;
 import board.Position;
@@ -32,9 +33,15 @@ public class BoardRenderer{
 
     //labels only on the side of whoever's turn it is, in their team color:
     //player 1 (blue) gets top + right, player 2 (red) gets left + bottom
-    //the square names never change (A1 is always A1), only where the labels sit
-    //viewer null puts labels on all four sides
+    //the board never moves, but each player counts rows from their own side (see rowNumber)
+    //viewer null puts labels on all four sides, numbered like player 1
     public String render(Battlefield field, GameCharacter mover, Player viewer){
+        return render(field, mover, null, viewer);
+    }
+
+    //attacker (can be null) shows its attack range: + on empty squares it could hit, enemies it can hit highlighted
+    //asks AttackAction.inRange, so the range rule lives in one place
+    public String render(Battlefield field, GameCharacter mover, GameCharacter attacker, Player viewer){
         boolean topRight = viewer == null || viewer.getNumber() == 1;
         boolean leftBottom = viewer == null || viewer.getNumber() == 2;
         StringBuilder sb = new StringBuilder();
@@ -45,7 +52,7 @@ public class BoardRenderer{
         sb.append('\n');
         for(int row = 0; row < Battlefield.SIZE; row++){
             if(leftBottom){
-                sb.append(label("" + (row + 1), viewer)).append(" |");
+                sb.append(label("" + rowNumber(row, viewer), viewer)).append(" |");
             }else{
                 sb.append("  |");
             }
@@ -53,13 +60,15 @@ public class BoardRenderer{
                 Position pos = new Position(row, col);
                 if(mover != null && canMoveTo(field, mover, pos)){
                     sb.append(' ').append(Colors.paint("*", Colors.GREEN));
+                }else if(attacker != null && AttackAction.inRange(field, attacker, pos)){
+                    sb.append(' ').append(rangeSymbol(field, attacker, pos));
                 }else{
                     sb.append(' ').append(symbolAt(field, pos));
                 }
             }
             sb.append(" |");
             if(topRight){
-                sb.append(' ').append(label("" + (row + 1), viewer));
+                sb.append(' ').append(label("" + rowNumber(row, viewer), viewer));
             }
             sb.append('\n');
         }
@@ -68,6 +77,18 @@ public class BoardRenderer{
         }
         sb.append('\n');
         return sb.toString();
+    }
+
+    //a square inside the attack range: + when empty, an enemy gets highlighted, an ally stays as it is
+    private String rangeSymbol(Battlefield field, GameCharacter attacker, Position pos){
+        GameCharacter c = field.getCharacterAt(pos);
+        if(c == null){
+            return Colors.paint("+", Colors.CYAN);
+        }
+        if(c.getOwner() != attacker.getOwner()){
+            return Colors.paint(symbolAt(field, pos), Colors.INVERSE);
+        }
+        return symbolAt(field, pos);
     }
 
     //row/col labels in the viewer's team color (plain when there's no viewer)
@@ -89,8 +110,10 @@ public class BoardRenderer{
             sb.append(Colors.paint(Colors.team(current, current.getName()), Colors.BOLD)).append("'s move\n");
         }
         sb.append('\n');
-        sb.append(playerStatus(game.getPlayer1()));
-        sb.append(playerStatus(game.getPlayer2()));
+        //squares in the status panel use the numbering of whoever's turn it is
+        Player viewer = game.getCurrentPlayer();
+        sb.append(playerStatus(game.getPlayer1(), viewer));
+        sb.append(playerStatus(game.getPlayer2(), viewer));
         return sb.toString();
     }
 
@@ -101,7 +124,12 @@ public class BoardRenderer{
 
     //same, with the mover's reachable squares marked * on the board
     public String renderScreen(Game game, GameCharacter mover){
-        String[] left = render(game.getBattlefield(), mover, game.getCurrentPlayer()).split("\n");
+        return renderScreen(game, mover, null);
+    }
+
+    //same, with the attacker's range marked too (see render)
+    public String renderScreen(Game game, GameCharacter mover, GameCharacter attacker){
+        String[] left = render(game.getBattlefield(), mover, attacker, game.getCurrentPlayer()).split("\n");
         String[] right = renderStatus(game).split("\n");
         //full board width with every label, so the status panel stays put whichever side the labels are on
         int width = 3 + 2 * Battlefield.SIZE + 4;
@@ -133,13 +161,31 @@ public class BoardRenderer{
         return c.getLetter();
     }
 
-    //chess style square name: col 0 is A, row 0 is 1, so Position(2,3) is "D3"
+    //chess style square name for whoever is looking: col 0 is A, and the row number counts from their own side
+    //player 1 (top): row 0 is 1, so Position(2,3) is "D3". player 2 (bottom): row 7 is 1, so Position(2,3) is "D6"
     //written here so the ui doesn't depend on Position.toString
-    public static String where(Position pos){
+    public static String where(Position pos, Player viewer){
         if(pos == null){
             return "--";
         }
-        return "" + (char) ('A' + pos.getCol()) + (pos.getRow() + 1);
+        return "" + (char) ('A' + pos.getCol()) + rowNumber(pos.getRow(), viewer);
+    }
+
+    //the row number a player sees for a board row: player 1 counts down from the top, player 2 up from the bottom
+    //viewer null counts like player 1
+    public static int rowNumber(int row, Player viewer){
+        if(viewer != null && viewer.getNumber() == 2){
+            return Battlefield.SIZE - row;
+        }
+        return row + 1;
+    }
+
+    //the other way round: the board row for a number the player typed (rowIndex(rowNumber(r, p), p) == r)
+    public static int rowIndex(int number, Player viewer){
+        if(viewer != null && viewer.getNumber() == 2){
+            return Battlefield.SIZE - number;
+        }
+        return number - 1;
     }
 
     //"A B C ... H", lined up with the squares (no newline, render adds it)
@@ -172,25 +218,25 @@ public class BoardRenderer{
     }
 
     //one block per player, eliminated characters stay in the list so you can see who's gone
-    private String playerStatus(Player p){
+    private String playerStatus(Player p, Player viewer){
         StringBuilder sb = new StringBuilder();
         sb.append(Colors.paint(Colors.team(p, p.getName()), Colors.BOLD)).append('\n');
         ArrayList<GameCharacter> all = p.getCharacters();
         for(int i = 0; i < all.size(); i++){
-            sb.append("  ").append(characterLine(all.get(i))).append('\n');
+            sb.append("  ").append(characterLine(all.get(i), viewer)).append('\n');
         }
         return sb.toString();
     }
 
     //e.g. "W Warrior A1 HP 100/100  Health Potion  [Shield up]"
-    private String characterLine(GameCharacter c){
+    private String characterLine(GameCharacter c, Player viewer){
         StringBuilder sb = new StringBuilder();
         String name = pad(letterFor(c) + " " + c.getType(), 9);
         if(c.isEliminated()){
             return Colors.paint(name + " eliminated", Colors.GRAY);
         }
         sb.append(Colors.team(c.getOwner(), name)).append(' ');
-        sb.append(pad(where(c.getPosition()), 2));
+        sb.append(pad(where(c.getPosition(), viewer), 2));
         sb.append(" HP ").append(Colors.hp(c, pad(c.getHp() + "/" + c.getMaxHp(), 7)));
         sb.append(' ').append(itemList(c));
         String extra = specialStatus(c);

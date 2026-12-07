@@ -2,6 +2,7 @@ package ui;
 
 import board.Battlefield;
 import board.Position;
+import game.Player;
 import java.util.Scanner;
 
 //owner: Role 8 (console ui)
@@ -38,11 +39,11 @@ public class InputHelper{
         }
     }
 
-    //asks for a square like B3 (see parsePosition)
-    public Position readPosition(String prompt){
+    //asks for a square like B3 (see parsePosition), numbered from the viewer's side
+    public Position readPosition(String prompt, Player viewer){
         while(true){
             System.out.print(prompt);
-            Position pos = parsePosition(scanner.nextLine());
+            Position pos = parsePosition(scanner.nextLine(), viewer);
             if(pos != null){
                 return pos;
             }
@@ -50,23 +51,23 @@ public class InputHelper{
     }
 
     //same as readPosition, but pressing enter on an empty line gives back null (used for "stay put")
-    public Position readPositionOrSkip(String prompt){
+    public Position readPositionOrSkip(String prompt, Player viewer){
         while(true){
             System.out.print(prompt);
             String line = scanner.nextLine();
             if(line.trim().length() == 0){
                 return null;
             }
-            Position pos = parsePosition(line);
+            Position pos = parsePosition(line, viewer);
             if(pos != null){
                 return pos;
             }
         }
     }
 
-    //turns a chess style square like "B3" into a Position (col B = 1, row 3 = 2)
+    //turns a chess style square like "B3" into a Position (col B = 1, the row depends on who's typing, see BoardRenderer.rowIndex)
     //b3, B 3 and 3B all work too. prints what's wrong and returns null if it can't
-    private Position parsePosition(String line){
+    private Position parsePosition(String line, Player viewer){
         char lastLetter = (char) ('A' + Battlefield.SIZE - 1);
         String s = line.trim().toUpperCase().replace(" ", "").replace(",", "");
         if(s.length() != 2){
@@ -86,13 +87,13 @@ public class InputHelper{
             return null;
         }
         int col = letter - 'A';
-        int row = digit - '1';
-        if(col < 0 || col >= Battlefield.SIZE || row < 0 || row >= Battlefield.SIZE){
+        int number = digit - '0';
+        if(col < 0 || col >= Battlefield.SIZE || number < 1 || number > Battlefield.SIZE){
             System.out.println("That square isn't on the board. Columns are A-" + lastLetter
                 + ", rows are 1-" + Battlefield.SIZE + ".");
             return null;
         }
-        return new Position(row, col);
+        return new Position(BoardRenderer.rowIndex(number, viewer), col);
     }
 
     //y/n question

@@ -17,6 +17,7 @@ public class Colors{
     public static final String BLUE = "\u001B[94m";
     public static final String CYAN = "\u001B[96m";
     public static final String GRAY = "\u001B[90m";
+    public static final String INVERSE = "\u001B[7m"; //swaps text and background, used to highlight enemies in range
     private static boolean on = false;
 
     //wraps text in a color, or leaves it alone when colors are off
@@ -80,6 +81,12 @@ public class Colors{
             i++;
         }
         return count;
+    }
+
+    //picked automatically at startup: on in a real terminal, off when the output goes to a file or pipe
+    //(System.console() is null then, and the codes would show up as junk) or when NO_COLOR is set
+    public static boolean terminalSupportsColor(){
+        return System.console() != null && System.getenv("NO_COLOR") == null;
     }
 
     //getters

@@ -92,7 +92,7 @@ so they're Roles 7 and 8. Each person is matched to what they built in the Wareh
 - Status panel, beside the board: the turn number, the current player, and each character's square, HP, items, and Shield/Defend/cooldown/heals left.
 - `ConsoleUI` menus: pick a character → move (the board marks reachable squares with `*`, type a square like `B3` or press Enter to stay) → pick an action (Attack, Special, Potion, Transfer, Defend, Pass). There's also an Exit option.
 - The screen clears between steps, and a "Last turn:" line at the top says what the other player just did.
-- Colors (`ui/Colors`) and screen clearing are optional. The game asks at the start, because some consoles print the codes as junk.
+- Colors (`ui/Colors`) and screen clearing turn on by themselves in a real terminal, and stay off when the output goes to a file or pipe or `NO_COLOR` is set. `java -cp out app.Main --no-color` turns them off for consoles that print the codes as junk.
 - `InputHelper`: bad input (text where a number is expected, a square off the board) never crashes the game. It asks again.
 - Catches every `GameException`, prints its message, and lets the player retry without using up the turn.
 - Prints feedback after every action: damage dealt, eliminations, the winner.

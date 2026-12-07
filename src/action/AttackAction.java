@@ -1,5 +1,6 @@
 package action;
 
+import board.Battlefield;
 import board.Position;
 import character.GameCharacter;
 import exception.GameException;
@@ -16,6 +17,20 @@ public class AttackAction implements Action {
     // Constructor
     public AttackAction(GameCharacter target) {
         this.target = target;
+    }
+
+    // True when the attacker could hit something standing on this square:
+    // same row or column, 1 to getAttackRange() squares away, nothing in between, not an obstacle.
+    // The ui uses this to show the attack range. execute() runs the same checks, with a message for each one.
+    public static boolean inRange(Battlefield field, GameCharacter attacker, Position square) {
+        Position from = attacker.getPosition();
+        if (from == null || !field.isInside(square) || field.isObstacle(square) || from.equals(square)) {
+            return false;
+        }
+        if (!from.isInLineWith(square) || from.distanceTo(square) > attacker.getAttackRange()) {
+            return false;
+        }
+        return field.isLineClear(from, square);
     }
 
     @Override

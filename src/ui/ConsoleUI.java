@@ -30,8 +30,10 @@ public class ConsoleUI{
     private String notice = ""; //one message under the board (error or "moved to B3"), cleared once shown
 
     //constructors, the second one lets tests feed in fake typing
+    //the real keyboard one also picks colors + screen clearing automatically (see Colors.terminalSupportsColor)
     public ConsoleUI(Game game){
         this(game, new InputHelper());
+        Colors.setOn(Colors.terminalSupportsColor());
     }
 
     public ConsoleUI(Game game, InputHelper input){
@@ -45,8 +47,6 @@ public class ConsoleUI{
         try{
             System.out.println("=== Battle for the Kingdom ===");
             System.out.println("Knock out all 3 of the other player's characters to win.");
-            //off unless they say yes, some consoles show the color codes as junk
-            Colors.setOn(input.readYesNo("Turn on colors and screen clearing? (y/n) "));
             while(!game.isGameOver()){
                 showScreen(null);
                 GameCharacter c = pickCharacter();
@@ -77,12 +77,17 @@ public class ConsoleUI{
     //fresh screen: last turn's result, the board with the status panel, then the notice if there is one
     //mover is null except during the move step, where its reachable squares get a *
     private void showScreen(GameCharacter mover){
+        showScreen(mover, null);
+    }
+
+    //attacker is set on the action menu, so its attack range shows before they pick (+ and highlighted enemies)
+    private void showScreen(GameCharacter mover, GameCharacter attacker){
         System.out.print(Colors.clearScreen());
         if(lastTurn.length() > 0){
             System.out.println(Colors.paint("Last turn: " + lastTurn, Colors.YELLOW));
             System.out.println();
         }
-        System.out.print(renderer.renderScreen(game, mover));
+        System.out.print(renderer.renderScreen(game, mover, attacker));
         if(notice.length() > 0){
             System.out.println();
             System.out.println(notice);
@@ -115,16 +120,17 @@ public class ConsoleUI{
         String name = Colors.team(c.getOwner(), BoardRenderer.letterFor(c) + " " + c.getType());
         showScreen(c);
         System.out.println();
-        System.out.println(name + " is at " + BoardRenderer.where(c.getPosition()) + " and can move up to "
+        Player me = c.getOwner();
+        System.out.println(name + " is at " + BoardRenderer.where(c.getPosition(), me) + " and can move up to "
             + c.getMoveRange() + " squares. " + Colors.paint("*", Colors.GREEN) + " = squares it can reach.");
         while(true){
-            Position to = input.readPositionOrSkip("Move to (like B3), or press Enter to stay: ");
+            Position to = input.readPositionOrSkip("Move to (like B3), or press Enter to stay: ", me);
             if(to == null){
                 return;
             }
             try{
                 game.moveCharacter(c, to);
-                notice = name + " moved to " + BoardRenderer.where(to) + ".";
+                notice = name + " moved to " + BoardRenderer.where(to, me) + ".";
                 return;
             }catch(InvalidMoveException e){
                 System.out.println(Colors.paint("Can't move there: " + e.getMessage(), Colors.RED));
@@ -155,8 +161,11 @@ public class ConsoleUI{
     private Action pickAction(GameCharacter c){
         while(true){
             //redraw every time so going back or a failed action doesn't stack menus up
-            showScreen(null);
+            //the board shows c's attack range, so they can see who's hittable before picking
+            showScreen(null, c);
             System.out.println();
+            System.out.println(Colors.paint("+", Colors.CYAN) + " = attack range: " + rangeText(c)
+                + ". Enemies you can hit are " + (Colors.isOn() ? "highlighted" : "marked [in range] in the attack list") + ".");
             System.out.println("What should " + describe(c) + " do?");
             System.out.println("  1) Attack");
             System.out.println("  2) Special: " + c.getSpecialName());
@@ -167,7 +176,7 @@ public class ConsoleUI{
             int choice = input.readInt("> ", 1, 6);
 
             if(choice == 1){
-                GameCharacter target = pickFrom("Attack who?", enemiesOf(c));
+                GameCharacter target = pickFrom("Attack who?", enemiesOf(c), c);
                 if(target != null){
                     return new AttackAction(target);
                 }
@@ -204,6 +213,12 @@ public class ConsoleUI{
 
     //numbered list of characters, 0 goes back, null if they went back or the list is empty
     private GameCharacter pickFrom(String title, ArrayList<GameCharacter> list){
+        return pickFrom(title, list, null);
+    }
+
+    //same, and when attacker isn't null each line says if the attacker can reach it
+    //they can still pick one that's out of range, the attack then says why it can't
+    private GameCharacter pickFrom(String title, ArrayList<GameCharacter> list, GameCharacter attacker){
         if(list.size() == 0){
             notice = "There's nobody to pick.";
             return null;
@@ -211,7 +226,15 @@ public class ConsoleUI{
         System.out.println(title);
         for(int i = 0; i < list.size(); i++){
             GameCharacter t = list.get(i);
-            System.out.println("  " + (i + 1) + ") " + describe(t) + "  [" + Colors.team(t.getOwner(), t.getOwner().getName()) + "]");
+            String line = "  " + (i + 1) + ") " + describe(t) + "  [" + Colors.team(t.getOwner(), t.getOwner().getName()) + "]";
+            if(attacker != null){
+                if(AttackAction.inRange(game.getBattlefield(), attacker, t.getPosition())){
+                    line += "  " + Colors.paint("[in range]", Colors.GREEN);
+                }else{
+                    line += "  " + Colors.paint("[out of range]", Colors.GRAY);
+                }
+            }
+            System.out.println(line);
         }
         System.out.println("  0) Back");
         int choice = input.readInt("> ", 0, list.size());
@@ -265,9 +288,17 @@ public class ConsoleUI{
         return list;
     }
 
+    //"right next to it" for melee, "up to 3 squares in a straight line" for the archer
+    private String rangeText(GameCharacter c){
+        if(c.getAttackRange() == 1){
+            return "right next to it (no diagonals)";
+        }
+        return "up to " + c.getAttackRange() + " squares in a straight line, the first thing in the way blocks it";
+    }
+
     //e.g. "W Warrior at A1, HP 100/100"
     private String describe(GameCharacter c){
         return Colors.team(c.getOwner(), BoardRenderer.letterFor(c) + " " + c.getType()) + " at "
-            + BoardRenderer.where(c.getPosition()) + ", HP " + Colors.hp(c, c.getHp() + "/" + c.getMaxHp());
+            + BoardRenderer.where(c.getPosition(), game.getCurrentPlayer()) + ", HP " + Colors.hp(c, c.getHp() + "/" + c.getMaxHp());
     }
 }
