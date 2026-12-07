@@ -20,47 +20,94 @@ public class Battlefield{
 
     //false for anything off the map
     public boolean isInside(Position pos){
-        throw new UnsupportedOperationException("TODO (Role 1): row and col both 0 to SIZE-1");
+        if(pos == null){
+            return false;
+        }
+        return pos.getRow() >= 0 && pos.getRow() < SIZE && pos.getCol() >= 0 && pos.getCol() < SIZE;
     }
 
+    //off the map counts as no obstacle, isInside catches that
     public boolean isObstacle(Position pos){
-        throw new UnsupportedOperationException("TODO (Role 1): check obstacles[row][col]");
+        if(!isInside(pos)){
+            return false;
+        }
+        return obstacles[pos.getRow()][pos.getCol()];
     }
 
     //inside the map, no obstacle, nobody standing there
     public boolean isFree(Position pos){
-        throw new UnsupportedOperationException("TODO (Role 1): inside, not an obstacle, not occupied");
+        return isInside(pos) && !isObstacle(pos) && getCharacterAt(pos) == null;
     }
 
-    //null when the square is empty
+    //null when the square is empty or off the map
     public GameCharacter getCharacterAt(Position pos){
-        throw new UnsupportedOperationException("TODO (Role 1): return squares[row][col]");
+        if(!isInside(pos)){
+            return null;
+        }
+        return squares[pos.getRow()][pos.getCol()];
     }
 
     //used by Setup at the start
     public void addObstacle(Position pos){
-        throw new UnsupportedOperationException("TODO (Role 1): mark the square as an obstacle");
+        if(!isInside(pos)){
+            throw new IllegalArgumentException("Obstacle " + pos + " is off the map.");
+        }
+        obstacles[pos.getRow()][pos.getCol()] = true;
     }
 
     //puts a character on an empty square and sets its position
     public void placeCharacter(GameCharacter c, Position pos) throws InvalidMoveException{
-        throw new UnsupportedOperationException("TODO (Role 1): check isFree, set the square, c.setPosition(pos)");
+        if(!isFree(pos)){
+            throw new InvalidMoveException("Can't place " + c.getName() + " on " + pos + ", the square isn't free.");
+        }
+        squares[pos.getRow()][pos.getCol()] = c;
+        c.setPosition(pos);
     }
 
     //moves a character, the path was already checked by MovementValidator
+    //still checks the square so the board can never end up with two characters on one square
     public void moveCharacter(GameCharacter c, Position to) throws InvalidMoveException{
-        throw new UnsupportedOperationException("TODO (Role 1): clear the old square, fill the new one, c.setPosition(to)");
+        if(!isFree(to)){
+            throw new InvalidMoveException("That square isn't free.");
+        }
+        Position from = c.getPosition();
+        if(from != null){
+            squares[from.getRow()][from.getCol()] = null;
+        }
+        squares[to.getRow()][to.getCol()] = c;
+        c.setPosition(to);
     }
 
     //takes an eliminated character off the map
     public void removeCharacter(GameCharacter c){
-        throw new UnsupportedOperationException("TODO (Role 1): clear its square, c.setPosition(null)");
+        Position pos = c.getPosition();
+        if(pos != null && getCharacterAt(pos) == c){
+            squares[pos.getRow()][pos.getCol()] = null;
+        }
+        c.setPosition(null);
     }
 
     //true when nothing stands between from and to (same row or col only)
     //used by archer attacks and power shot
     public boolean isLineClear(Position from, Position to){
-        if (!from.isInLineWith(to)) { return false; }    //if not in line, there is no line to be clear
-        throw new UnsupportedOperationException("TODO (Role 1): walk the squares in between, any obstacle or character blocks it");
+        //not in a straight line means there's no line to be clear
+        if(!from.isInLineWith(to)){
+            return false;
+        }
+        //one step at a time toward 'to': -1, 0 or +1 on each axis
+        int rowStep = Integer.signum(to.getRow() - from.getRow());
+        int colStep = Integer.signum(to.getCol() - from.getCol());
+        int row = from.getRow() + rowStep;
+        int col = from.getCol() + colStep;
+        //only the squares in between, from and to themselves don't block
+        while(row != to.getRow() || col != to.getCol()){
+            Position between = new Position(row, col);
+            if(isObstacle(between) || getCharacterAt(between) != null){
+                return false;
+            }
+            row += rowStep;
+            col += colStep;
+        }
+        return true;
     }
 }
