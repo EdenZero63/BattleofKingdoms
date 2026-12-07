@@ -1,5 +1,6 @@
 package character;
 
+import exception.AbilityUnavailableException;
 import exception.GameException;
 import game.Game;
 import game.Player;
@@ -23,24 +24,36 @@ public class Warrior extends GameCharacter{
     //turns shield on, can't be used while shield or defend is already up
     @Override
     public String useSpecial(Game game, GameCharacter target) throws GameException{
-        throw new UnsupportedOperationException("TODO (Role 2): throw AbilityUnavailableException if shielded or defending, else shielded = true");
+        if(shielded){
+            throw new AbilityUnavailableException(getName() + " already has Shield up.");
+        }
+        if(isDefending()){
+            throw new AbilityUnavailableException(getName() + " is defending, Shield can't be combined with Defend.");
+        }
+        shielded = true;
+        return getName() + " raised Shield. The next hit does 50% less damage.";
     }
 
     @Override
     public boolean canUseSpecial(){
-        throw new UnsupportedOperationException("TODO (Role 2): not shielded and not defending");
+        return !shielded && !isDefending();
     }
 
     //shield takes 50% off (rounded down), then it ends
     @Override
     protected int reduceDamage(int damage){
-        throw new UnsupportedOperationException("TODO (Role 2): if shielded, damage - damage * 50 / 100 and shielded = false, else super.reduceDamage");
+        if(shielded){
+            shielded = false;
+            return damage - damage * 50 / 100;
+        }
+        return super.reduceDamage(damage);
     }
 
     //shield runs out at the start of the owner's next turn
     @Override
     public void startTurn(){
-        throw new UnsupportedOperationException("TODO (Role 2): super.startTurn(), shielded = false");
+        super.startTurn();
+        shielded = false;
     }
 
     @Override

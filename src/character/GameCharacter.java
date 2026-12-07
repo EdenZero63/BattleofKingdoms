@@ -37,36 +37,60 @@ public abstract class GameCharacter{
 
     //takes a hit: reduceDamage first, hp never goes below 0, defend ends
     public void takeDamage(int damage){
-        throw new UnsupportedOperationException("TODO (Role 2): damage = reduceDamage(damage), subtract, stop at 0, defending = false");
+        if(damage < 0){
+            damage = 0;
+        }
+        damage = reduceDamage(damage);
+        hp = hp - damage;
+        if(hp < 0){
+            hp = 0;
+        }
+        //defend only covers one hit
+        defending = false;
     }
 
     //shrinks incoming damage, defend is 25% off rounded down
     //warrior overrides this to add shield
     protected int reduceDamage(int damage){
-        throw new UnsupportedOperationException("TODO (Role 2): if defending, damage - damage * 25 / 100");
+        if(defending){
+            return damage - damage * 25 / 100;
+        }
+        return damage;
     }
 
     //adds hp up to maxHp, does nothing to an eliminated character
     public void heal(int amount){
-        throw new UnsupportedOperationException("TODO (Role 2): add amount, stop at maxHp, skip if eliminated");
+        if(isEliminated() || amount <= 0){
+            return;
+        }
+        hp = hp + amount;
+        if(hp > maxHp){
+            hp = maxHp;
+        }
     }
 
     public boolean isEliminated(){
-        throw new UnsupportedOperationException("TODO (Role 2): hp == 0");
+        return hp == 0;
     }
 
     public boolean isAtFullHealth(){
-        throw new UnsupportedOperationException("TODO (Role 2): hp == maxHp");
+        return hp == maxHp;
     }
 
     //turns defend on, can't stack with itself or with the warrior's shield
     public void defend() throws AbilityUnavailableException{
-        throw new UnsupportedOperationException("TODO (Role 2): throw if defending or isShielded(), else defending = true");
+        if(defending){
+            throw new AbilityUnavailableException(name + " is already defending.");
+        }
+        if(isShielded()){
+            throw new AbilityUnavailableException(name + " already has Shield up, it can't be combined with Defend.");
+        }
+        defending = true;
     }
 
     //called when the owner's turn starts: defend runs out
     public void startTurn(){
-        throw new UnsupportedOperationException("TODO (Role 2): defending = false");
+        defending = false;
     }
 
     //called when the owner's turn ends
