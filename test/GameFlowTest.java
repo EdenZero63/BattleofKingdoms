@@ -95,6 +95,8 @@ public class GameFlowTest{
         Check.isTrue("refused attack prints why", out.contains("Can't do that: Target must be in a straight line")
             || out.contains("Can't do that: Target is outside attack range"));
         Check.isTrue("refused potion prints why", out.contains("Can't do that: Already at full health"));
+        Check.isTrue("the action menu explains the attack range", out.contains("= attack range: right next to it"));
+        Check.isTrue("the attack list marks far enemies out of range", out.contains("[out of range]"));
         Check.isTrue("defend went through after the refusals", out.contains("is defending"));
         Check.equal("player 1 picked a character only once (the refusals didn't end the turn)", 1, p1Prompts);
         Check.isTrue("then player 2's turn", out.contains("Player 2, pick a character"));

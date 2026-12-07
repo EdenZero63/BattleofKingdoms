@@ -22,6 +22,47 @@ public class CombatTest{
         archerRange();
         damageReduction();
         elimination();
+        rangeMatchesAttack();
+    }
+
+    //the range the ui shows (AttackAction.inRange) must match what an attack really allows, on every square
+    private static void rangeMatchesAttack(){
+        String[] types = {"Warrior", "Archer", "Mage"};
+        for(int t = 0; t < types.length; t++){
+            int mismatches = 0;
+            int inRangeCount = 0;
+            for(int row = 0; row < Battlefield.SIZE; row++){
+                for(int col = 0; col < Battlefield.SIZE; col++){
+                    Battlefield field = new Battlefield();
+                    Player p1 = new Player("P1", 1);
+                    Player p2 = new Player("P2", 2);
+                    character.GameCharacter attacker = types[t].equals("Warrior") ? new Warrior("A", p1)
+                        : types[t].equals("Archer") ? (character.GameCharacter) new Archer("A", p1) : new Mage("A", p1);
+                    Check.place(field, attacker, 3, 3);
+                    field.addObstacle(new Position(3, 5));      //blocks the row to the right after 1 square
+                    Check.place(field, new Mage("Ally", p1), 1, 3); //blocks the column upward after 1 square
+                    Position square = new Position(row, col);
+                    if(!field.isFree(square)){
+                        continue;
+                    }
+                    Warrior dummy = new Warrior("Dummy", p2);
+                    Check.place(field, dummy, row, col);
+                    Game game = Check.emptyGame(field, p1, p2);
+                    boolean shown = AttackAction.inRange(field, attacker, square);
+                    boolean allowed = Check.tryAction(game, attacker, new AttackAction(dummy)) == null;
+                    if(shown != allowed){
+                        mismatches++;
+                        System.out.println("        mismatch at " + square + ": shown " + shown + ", allowed " + allowed);
+                    }
+                    if(shown){
+                        inRangeCount++;
+                    }
+                }
+            }
+            int expected = types[t].equals("Archer") ? 8 : 4; //archer: up 1 (ally next), right 1 (rock next), down 3, left 3. melee: the 4 squares next to it
+            Check.equal(types[t] + ": shown range matches real attacks on all 64 squares (mismatches)", 0, mismatches);
+            Check.equal(types[t] + ": squares in range around rocks and allies", expected, inRangeCount);
+        }
     }
 
     //warriors and mages hit only the 4 squares next to them, never allies
