@@ -1,6 +1,8 @@
 package character;
 
+import exception.AbilityUnavailableException;
 import exception.GameException;
+import exception.InvalidTargetException;
 import game.Game;
 import game.Player;
 
@@ -24,15 +26,43 @@ public class Mage extends GameCharacter{
         this.healsLeft = MAX_HEALS;
     }
 
+    @Override
+    public boolean canUseSpecial(){
+        return healsLeft > 0;
+    }
+
     //heals a friend (or itself) within 2 squares, can't revive or go over max hp
     @Override
     public String useSpecial(Game game, GameCharacter target) throws GameException{
-        throw new UnsupportedOperationException("TODO (Role 4): check heals left, same owner, alive, distance <= 2, then heal and healsLeft--");
-    }
-
-    @Override
-    public boolean canUseSpecial(){
-        throw new UnsupportedOperationException("TODO (Role 4): healsLeft > 0");
+        //no heals left
+        if(!canUseSpecial()){
+            throw new AbilityUnavailableException("Heal can only be used " + MAX_HEALS + " times per game.");
+        }
+        //no target picked
+        if(target == null){
+            throw new InvalidTargetException("Pick a character to heal.");
+        }
+        //can only use on own characters
+        if(target.getOwner() != getOwner()){
+            throw new InvalidTargetException("Heal only works on your own characters.");
+        }
+        //can't bring back an eliminated character
+        if(target.isEliminated()){
+            throw new InvalidTargetException(target.getName() + " is eliminated and can't be healed.");
+        }
+        //doesnt allow healing at full hp bc wasted heal
+        if(target.isAtFullHealth()){
+            throw new InvalidTargetException(target.getName() + " already has full health.");
+        }
+        //within 2 squares, counting steps 
+        if(getPosition().distanceTo(target.getPosition()) > HEAL_RANGE){
+            throw new InvalidTargetException(target.getName() + " is too far away, heal reaches " + HEAL_RANGE + " squares.");
+        }
+        int before = target.getHp();
+        target.heal(HEAL_AMOUNT); //heal() stops at max hp
+        healsLeft--;
+        int healed = target.getHp() - before;
+        return getName() + " healed " + target.getName() + " for " + healed + " HP (" + healsLeft + " heals left).";
     }
 
     @Override
