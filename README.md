@@ -194,7 +194,34 @@ Draw the initial UML now too (`docs/uml/`): everyone sends a picture of their ow
 
 ## Testing
 
-*To be written in week 3: how to run the tests and what they cover.*
+The tests are plain Java in `test/` (no JUnit), so they build with `javac` like the game. Each check prints
+`ok` or `FAIL`, and the runner exits with 1 if anything failed.
+
+PowerShell:
+```powershell
+javac -d out-test (Get-ChildItem -Path src, test -Recurse -Filter *.java).FullName
+java -cp out-test TestRunner
+```
+
+Git Bash:
+```bash
+javac -d out-test $(find src test -name "*.java")
+java -cp out-test TestRunner
+```
+
+The last line should be `153 passed, 0 failed`. `out-test/` is gitignored.
+
+| Test class | Spec 14 area | What it checks |
+|---|---|---|
+| `InitializationTest` | Initialization | 8x8 board, obstacles at (2,3) and (4,4), all 6 starting squares, each type's HP/attack/move/range, potions (Warrior and Archer 1, Mage 0), capacity 3, Player 1 first |
+| `MovementTest` | Movement | valid moves update the board, off the map, obstacles, occupied squares, too far, no diagonal steps, BFS paths around obstacles and characters, moving the other player's character |
+| `CombatTest` | Combat | melee only next to the target, archer up to 3 in a clear line, blocked by obstacles and characters, no friendly fire, Defend 25 -> 19 and Shield 25 -> 13 (rounded down), HP stops at 0, elimination removes and announces |
+| `AbilitiesTest` | Special abilities | Shield lasts through the other player's turn and ends at the Warrior's next turn or on a hit, can't stack with Defend; Power Shot 35 damage, refused on the Archer's next 2 turns and back on the 3rd; Heal +20, range 2, self-heal, no enemies, no revive, twice per game |
+| `InventoryTest` | Inventory | potion +30 up to max, used up, refused at full HP; 4th item refused; transfers only to an adjacent teammate with room, never to an enemy, diagonal or eliminated character |
+| `GameFlowTest` | Game flow | turns alternate and the turn number goes up, only the current player's characters act, victory when the other side has nobody left. It also plays the real `ConsoleUI` with typed input: text or out-of-range numbers ask again, a refused action shows why and keeps the turn, exit, and the winner announcement |
+
+Each refused action is checked to throw the right `GameException` subclass and to change nothing (no damage,
+no item lost, no heal or cooldown used up).
 
 ## Known limitations
 
